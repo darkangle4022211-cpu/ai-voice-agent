@@ -1,0 +1,12 @@
+google-genai
+faster-whisper
+edge-tts
+customtkinter
+pygame
+pystray
+pillow
+pynput
+sounddevice
+numpy
+scipy
+python-dotenv

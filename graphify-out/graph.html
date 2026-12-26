@@ -1,0 +1,909 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>AI Voice Agent (Alexander Desktop Assistant) — Architecture Knowledge Graph</title>
+  <script src="https://d3js.org/d3.v7.min.js"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --bg: #07090e;
+      --card-bg: rgba(15, 23, 42, 0.75);
+      --border: rgba(255, 255, 255, 0.08);
+      --text-main: #f8fafc;
+      --text-muted: #94a3b8;
+      --cyan: #00f2fe;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      background-color: var(--bg);
+      color: var(--text-main);
+      font-family: "Plus Jakarta Sans", sans-serif;
+      overflow: hidden;
+      height: 100vh;
+      width: 100vw;
+      user-select: none;
+    }
+    header {
+      position: absolute;
+      top: 0; left: 0; right: 0;
+      height: 64px;
+      background: rgba(11, 15, 25, 0.85);
+      backdrop-filter: blur(16px);
+      border-bottom: 1px solid var(--border);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 0 24px;
+      z-index: 50;
+    }
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+    .brand-icon {
+      width: 36px;
+      height: 36px;
+      background: linear-gradient(135deg, #00f2fe, #4facfe);
+      border-radius: 10px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      box-shadow: 0 0 15px rgba(0, 242, 254, 0.4);
+      font-size: 20px;
+    }
+    .brand h1 {
+      font-size: 17px;
+      font-weight: 800;
+      letter-spacing: -0.5px;
+      color: #fff;
+    }
+    .brand span {
+      font-size: 11px;
+      color: var(--cyan);
+      background: rgba(0, 242, 254, 0.1);
+      padding: 2px 8px;
+      border-radius: 12px;
+      font-weight: 700;
+      margin-left: 6px;
+    }
+    .controls {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+    .search-box {
+      position: relative;
+    }
+    .search-box input {
+      background: rgba(255, 255, 255, 0.05);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 8px 14px 8px 36px;
+      color: #fff;
+      font-size: 13px;
+      width: 220px;
+      transition: all 0.2s;
+    }
+    .search-box input:focus {
+      outline: none;
+      border-color: var(--cyan);
+      background: rgba(0, 242, 254, 0.05);
+      width: 280px;
+    }
+    .search-box svg {
+      position: absolute;
+      left: 12px;
+      top: 50%;
+      transform: translateY(-50%);
+      color: var(--text-muted);
+    }
+    .filter-pills {
+      display: flex;
+      gap: 6px;
+    }
+    .pill {
+      background: rgba(255, 255, 255, 0.05);
+      border: 1px solid var(--border);
+      border-radius: 20px;
+      padding: 6px 12px;
+      font-size: 12px;
+      color: var(--text-muted);
+      cursor: pointer;
+      transition: all 0.2s;
+    }
+    .pill:hover, .pill.active {
+      background: rgba(0, 242, 254, 0.15);
+      border-color: var(--cyan);
+      color: #fff;
+    }
+    #graph-container {
+      width: 100vw;
+      height: 100vh;
+    }
+    .link {
+      stroke: rgba(255, 255, 255, 0.15);
+      stroke-width: 1.5px;
+      transition: stroke 0.2s;
+    }
+    .link.active {
+      stroke: var(--cyan);
+      stroke-width: 2.5px;
+    }
+    .node circle {
+      stroke-width: 2.5px;
+      cursor: pointer;
+      transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+    }
+    .node:hover circle, .node.active circle {
+      stroke: #fff !important;
+      filter: drop-shadow(0 0 12px var(--cyan));
+      r: 22;
+    }
+    .node text {
+      font-family: "JetBrains Mono", monospace;
+      font-size: 11px;
+      font-weight: 600;
+      fill: #cbd5e1;
+      pointer-events: none;
+      text-shadow: 0 2px 4px rgba(0, 0, 0, 0.8);
+    }
+    #side-panel {
+      position: absolute;
+      top: 84px; right: 24px;
+      width: 380px;
+      background: var(--card-bg);
+      backdrop-filter: blur(20px);
+      border: 1px solid var(--border);
+      border-radius: 16px;
+      padding: 24px;
+      display: flex;
+      flex-direction: column;
+      gap: 20px;
+      z-index: 40;
+      box-shadow: 0 20px 40px rgba(0, 0, 0, 0.4);
+      max-height: calc(100vh - 120px);
+      overflow-y: auto;
+    }
+    .panel-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      border-bottom: 1px solid var(--border);
+      padding-bottom: 14px;
+    }
+    .panel-title {
+      font-size: 18px;
+      font-weight: 800;
+      color: #fff;
+      margin-bottom: 4px;
+    }
+    .panel-badge {
+      display: inline-block;
+      font-size: 10px;
+      font-weight: 700;
+      padding: 3px 8px;
+      border-radius: 6px;
+      text-transform: uppercase;
+      letter-spacing: 0.5px;
+    }
+    .panel-section-title {
+      font-size: 11px;
+      font-weight: 700;
+      color: var(--text-muted);
+      text-transform: uppercase;
+      letter-spacing: 0.8px;
+      margin-bottom: 6px;
+    }
+    .panel-path {
+      font-family: "JetBrains Mono", monospace;
+      font-size: 11px;
+      background: rgba(0, 0, 0, 0.3);
+      padding: 8px 12px;
+      border-radius: 8px;
+      border: 1px solid var(--border);
+      color: var(--cyan);
+      word-break: break-all;
+    }
+    .panel-desc {
+      font-size: 13px;
+      line-height: 1.6;
+      color: #cbd5e1;
+    }
+    .conn-list {
+      list-style: none;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+    .conn-item {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      background: rgba(255, 255, 255, 0.03);
+      padding: 8px 12px;
+      border-radius: 8px;
+      border: 1px solid var(--border);
+      font-size: 12px;
+      cursor: pointer;
+    }
+    .conn-item:hover {
+      background: rgba(0, 242, 254, 0.08);
+      border-color: rgba(0, 242, 254, 0.3);
+    }
+    .bottom-hud {
+      position: absolute;
+      bottom: 24px; left: 24px;
+      background: var(--card-bg);
+      backdrop-filter: blur(16px);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 8px 16px;
+      display: flex;
+      gap: 16px;
+      font-size: 12px;
+      z-index: 40;
+    }
+    .bottom-hud span {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+    .hud-dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="brand">
+      <div class="brand-icon">⚡</div>
+      <div>
+        <h1>AI voice agent <span>Graphify View</span></h1>
+      </div>
+    </div>
+    <div class="controls">
+      <div class="search-box">
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"></circle><line x1="21" y1="21" x2="16.65" y2="16.65"></line></svg>
+        <input type="text" id="search-input" placeholder="Search components, endpoints...">
+      </div>
+      <div class="filter-pills">
+        <button class="pill active" data-group="all">All (12)</button><button class="pill" data-group="core_app">Application Controller</button><button class="pill" data-group="ui">Desktop UI & System Tray</button><button class="pill" data-group="audio_pipeline">Audio I/O & Speech</button><button class="pill" data-group="intelligence">AI Brain & Reasoning</button><button class="pill" data-group="automation">Desktop Automation Tools</button>
+      </div>
+    </div>
+  </header>
+
+  <div id="graph-container"></div>
+
+  <div id="side-panel">
+    <div class="panel-header">
+      <div>
+        <h2 class="panel-title" id="p-title">Select a Node</h2>
+        <span class="panel-badge" id="p-badge" style="display:none;"></span>
+      </div>
+    </div>
+    <div>
+      <div class="panel-section-title">Location / Path</div>
+      <div class="panel-path" id="p-path">Click any node in the architecture graph to inspect its role and connections.</div>
+    </div>
+    <div>
+      <div class="panel-section-title">Role & Description</div>
+      <p class="panel-desc" id="p-desc">Autonomous desktop voice assistant with floating CustomTkinter UI, global double-space hotkey activation, faster-whisper local STT, Gemini GenAI reasoning with local fallback, Edge-TTS audio playback, vision screen inspection, and tool automation.</p>
+    </div>
+    <div>
+      <div class="panel-section-title">Connected Components</div>
+      <ul class="conn-list" id="p-conns">
+        <li style="color: var(--text-muted); font-size: 12px;">No component selected.</li>
+      </ul>
+    </div>
+  </div>
+
+  <div class="bottom-hud">
+    <span><span class="hud-dot" style="background: #00f2fe"></span> Application Controller (3)</span><span><span class="hud-dot" style="background: #10b981"></span> Desktop UI & System Tray (2)</span><span><span class="hud-dot" style="background: #c084fc"></span> Audio I/O & Speech (3)</span><span><span class="hud-dot" style="background: #fbbf24"></span> AI Brain & Reasoning (3)</span><span><span class="hud-dot" style="background: #fb7185"></span> Desktop Automation Tools (1)</span>
+  </div>
+
+  <script>
+    const data = {
+  "project": "AI voice agent",
+  "version": "1.0.0",
+  "architecture": "Event-Driven Desktop AI Assistant with Hotkey Hooks, Speech Recognition & Gemini Vision",
+  "description": "Autonomous desktop voice assistant with floating CustomTkinter UI, global double-space hotkey activation, faster-whisper local STT, Gemini GenAI reasoning with local fallback, Edge-TTS audio playback, vision screen inspection, and tool automation.",
+  "generated_at": "2026-09-24T18:29:42Z",
+  "directed": false,
+  "multigraph": false,
+  "graph": {
+    "name": "AI voice agent"
+  },
+  "stats": {
+    "total_nodes": 12,
+    "total_edges": 12,
+    "subsystems": 5
+  },
+  "groups": {
+    "core_app": {
+      "name": "Application Controller",
+      "description": "Single-instance lock, global keyboard hooks, and orchestrator."
+    },
+    "ui": {
+      "name": "Desktop UI & System Tray",
+      "description": "CustomTkinter floating pill interface and Pystray tray menu."
+    },
+    "audio_pipeline": {
+      "name": "Audio I/O & Speech",
+      "description": "Sounddevice recording, local Faster-Whisper, and Edge-TTS synthesis."
+    },
+    "intelligence": {
+      "name": "AI Brain & Reasoning",
+      "description": "Google GenAI Gemini 2.0 with local fallback and SQLite memory."
+    },
+    "automation": {
+      "name": "Desktop Automation Tools",
+      "description": "Screen vision capture, volume control, and app launcher."
+    }
+  },
+  "nodes": [
+    {
+      "id": "main_entry",
+      "label": "main.py",
+      "type": "entrypoint",
+      "file_type": "code",
+      "group": "core_app",
+      "path": "main.py",
+      "description": "Application controller, single-instance socket lock, and pynput double-space listener.",
+      "source_file": "main.py",
+      "norm_label": "main.py",
+      "community": 43
+    },
+    {
+      "id": "floating_gui",
+      "label": "gui.py",
+      "type": "ui_widget",
+      "file_type": "code",
+      "group": "ui",
+      "path": "gui.py",
+      "description": "CustomTkinter floating desktop widget with real-time waveform glow.",
+      "source_file": "gui.py",
+      "norm_label": "gui.py",
+      "community": 147
+    },
+    {
+      "id": "tray_manager",
+      "label": "tray_icon.py",
+      "type": "system_tray",
+      "file_type": "code",
+      "group": "ui",
+      "path": "tray_icon.py",
+      "description": "Pystray system tray icon manager and daemon menu.",
+      "source_file": "tray_icon.py",
+      "norm_label": "tray_icon.py",
+      "community": 147
+    },
+    {
+      "id": "audio_recorder",
+      "label": "recorder.py",
+      "type": "audio_in",
+      "file_type": "code",
+      "group": "audio_pipeline",
+      "path": "recorder.py",
+      "description": "Sounddevice microphone audio capture with automatic silence detection.",
+      "source_file": "recorder.py",
+      "norm_label": "recorder.py",
+      "community": 866
+    },
+    {
+      "id": "whisper_stt",
+      "label": "faster-whisper",
+      "type": "stt_engine",
+      "file_type": "code",
+      "group": "audio_pipeline",
+      "path": "faster_whisper",
+      "description": "Fast local transformer speech recognition model.",
+      "source_file": "faster_whisper",
+      "norm_label": "faster-whisper",
+      "community": 866
+    },
+    {
+      "id": "ai_brain",
+      "label": "brain.py",
+      "type": "llm_agent",
+      "file_type": "code",
+      "group": "intelligence",
+      "path": "brain.py",
+      "description": "Google GenAI Gemini conversational agent with function calling.",
+      "source_file": "brain.py",
+      "norm_label": "brain.py",
+      "community": 396
+    },
+    {
+      "id": "local_brain",
+      "label": "local_brain.py",
+      "type": "fallback_llm",
+      "file_type": "code",
+      "group": "intelligence",
+      "path": "local_brain.py",
+      "description": "Offline local model provider when internet connection is unavailable.",
+      "source_file": "local_brain.py",
+      "norm_label": "local_brain.py",
+      "community": 396
+    },
+    {
+      "id": "audio_engine",
+      "label": "audio_engine.py",
+      "type": "audio_out",
+      "file_type": "code",
+      "group": "audio_pipeline",
+      "path": "audio_engine.py",
+      "description": "Edge-TTS cloud speech synthesis and PyGame streaming audio player.",
+      "source_file": "audio_engine.py",
+      "norm_label": "audio_engine.py",
+      "community": 866
+    },
+    {
+      "id": "screen_tools",
+      "label": "tools.py",
+      "type": "os_tools",
+      "file_type": "code",
+      "group": "automation",
+      "path": "tools.py",
+      "description": "Screen capture (stream_shot.png), browser opener, system shell execution.",
+      "source_file": "tools.py",
+      "norm_label": "tools.py",
+      "community": 486
+    },
+    {
+      "id": "memory_store",
+      "label": "memory.py",
+      "type": "persistence",
+      "file_type": "code",
+      "group": "intelligence",
+      "path": "memory.py",
+      "description": "Persistent conversational context and user preferences in SQLite.",
+      "source_file": "memory.py",
+      "norm_label": "memory.py",
+      "community": 396
+    },
+    {
+      "id": "startup_mgr",
+      "label": "startup_manager.py",
+      "type": "os_service",
+      "file_type": "code",
+      "group": "core_app",
+      "path": "startup_manager.py",
+      "description": "Creates desktop shortcut and registers system startup entry.",
+      "source_file": "startup_manager.py",
+      "norm_label": "startup_manager.py",
+      "community": 43
+    },
+    {
+      "id": "config_file",
+      "label": "config.py",
+      "type": "config",
+      "file_type": "config",
+      "group": "core_app",
+      "path": "config.py",
+      "description": "App settings, audio sample rates, hotkey thresholds, and prompts.",
+      "source_file": "config.py",
+      "norm_label": "config.py",
+      "community": 43
+    }
+  ],
+  "edges": [
+    {
+      "source": "main_entry",
+      "target": "startup_mgr",
+      "type": "registers",
+      "label": "OS Autostart",
+      "protocol": "File I/O",
+      "kind": "registers",
+      "weight": 1.0
+    },
+    {
+      "source": "main_entry",
+      "target": "floating_gui",
+      "type": "controls",
+      "label": "UI State Transitions",
+      "protocol": "Tkinter Loop",
+      "kind": "controls",
+      "weight": 1.0
+    },
+    {
+      "source": "main_entry",
+      "target": "tray_manager",
+      "type": "embeds",
+      "label": "Tray Menu Hooks",
+      "protocol": "Threading",
+      "kind": "embeds",
+      "weight": 1.0
+    },
+    {
+      "source": "main_entry",
+      "target": "audio_recorder",
+      "type": "triggers",
+      "label": "Double-Space Press",
+      "protocol": "Pynput Hook",
+      "kind": "triggers",
+      "weight": 1.0
+    },
+    {
+      "source": "audio_recorder",
+      "target": "whisper_stt",
+      "type": "streams_audio",
+      "label": "PCM 16kHz",
+      "protocol": "NumPy Array",
+      "kind": "streams_audio",
+      "weight": 1.0
+    },
+    {
+      "source": "whisper_stt",
+      "target": "ai_brain",
+      "type": "transcribes",
+      "label": "User Query Text",
+      "protocol": "Python Call",
+      "kind": "transcribes",
+      "weight": 1.0
+    },
+    {
+      "source": "ai_brain",
+      "target": "local_brain",
+      "type": "failsafe",
+      "label": "Offline Fallback",
+      "protocol": "Local Provider",
+      "kind": "failsafe",
+      "weight": 1.0
+    },
+    {
+      "source": "ai_brain",
+      "target": "screen_tools",
+      "type": "invokes_tool",
+      "label": "Capture Screen / Exec",
+      "protocol": "Tool Call",
+      "kind": "invokes_tool",
+      "weight": 1.0
+    },
+    {
+      "source": "ai_brain",
+      "target": "memory_store",
+      "type": "persists",
+      "label": "Chat Turn History",
+      "protocol": "SQLite",
+      "kind": "persists",
+      "weight": 1.0
+    },
+    {
+      "source": "ai_brain",
+      "target": "audio_engine",
+      "type": "dispatches_tts",
+      "label": "Response Text",
+      "protocol": "Edge-TTS API",
+      "kind": "dispatches_tts",
+      "weight": 1.0
+    },
+    {
+      "source": "audio_engine",
+      "target": "floating_gui",
+      "type": "visualizes",
+      "label": "Audio Waveform Amplitude",
+      "protocol": "Event Loop",
+      "kind": "visualizes",
+      "weight": 1.0
+    },
+    {
+      "source": "main_entry",
+      "target": "config_file",
+      "type": "loads",
+      "label": "Config Settings",
+      "protocol": "Import",
+      "kind": "loads",
+      "weight": 1.0
+    }
+  ],
+  "links": [
+    {
+      "source": "main_entry",
+      "target": "startup_mgr",
+      "type": "registers",
+      "label": "OS Autostart",
+      "protocol": "File I/O",
+      "kind": "registers",
+      "weight": 1.0
+    },
+    {
+      "source": "main_entry",
+      "target": "floating_gui",
+      "type": "controls",
+      "label": "UI State Transitions",
+      "protocol": "Tkinter Loop",
+      "kind": "controls",
+      "weight": 1.0
+    },
+    {
+      "source": "main_entry",
+      "target": "tray_manager",
+      "type": "embeds",
+      "label": "Tray Menu Hooks",
+      "protocol": "Threading",
+      "kind": "embeds",
+      "weight": 1.0
+    },
+    {
+      "source": "main_entry",
+      "target": "audio_recorder",
+      "type": "triggers",
+      "label": "Double-Space Press",
+      "protocol": "Pynput Hook",
+      "kind": "triggers",
+      "weight": 1.0
+    },
+    {
+      "source": "audio_recorder",
+      "target": "whisper_stt",
+      "type": "streams_audio",
+      "label": "PCM 16kHz",
+      "protocol": "NumPy Array",
+      "kind": "streams_audio",
+      "weight": 1.0
+    },
+    {
+      "source": "whisper_stt",
+      "target": "ai_brain",
+      "type": "transcribes",
+      "label": "User Query Text",
+      "protocol": "Python Call",
+      "kind": "transcribes",
+      "weight": 1.0
+    },
+    {
+      "source": "ai_brain",
+      "target": "local_brain",
+      "type": "failsafe",
+      "label": "Offline Fallback",
+      "protocol": "Local Provider",
+      "kind": "failsafe",
+      "weight": 1.0
+    },
+    {
+      "source": "ai_brain",
+      "target": "screen_tools",
+      "type": "invokes_tool",
+      "label": "Capture Screen / Exec",
+      "protocol": "Tool Call",
+      "kind": "invokes_tool",
+      "weight": 1.0
+    },
+    {
+      "source": "ai_brain",
+      "target": "memory_store",
+      "type": "persists",
+      "label": "Chat Turn History",
+      "protocol": "SQLite",
+      "kind": "persists",
+      "weight": 1.0
+    },
+    {
+      "source": "ai_brain",
+      "target": "audio_engine",
+      "type": "dispatches_tts",
+      "label": "Response Text",
+      "protocol": "Edge-TTS API",
+      "kind": "dispatches_tts",
+      "weight": 1.0
+    },
+    {
+      "source": "audio_engine",
+      "target": "floating_gui",
+      "type": "visualizes",
+      "label": "Audio Waveform Amplitude",
+      "protocol": "Event Loop",
+      "kind": "visualizes",
+      "weight": 1.0
+    },
+    {
+      "source": "main_entry",
+      "target": "config_file",
+      "type": "loads",
+      "label": "Config Settings",
+      "protocol": "Import",
+      "kind": "loads",
+      "weight": 1.0
+    }
+  ],
+  "data_flows": [
+    {
+      "name": "Double-Space Activation to Spoken Response",
+      "steps": [
+        "1. User presses double-space on keyboard anywhere in the OS",
+        "2. pynput hook in main.py catches event and invokes recorder.py",
+        "3. Floating GUI glows cyan and displays active listening waveform",
+        "4. User speaks; speech detected via VAD until 0.6s silence threshold",
+        "5. faster-whisper transcribes audio to text query locally in <300ms",
+        "6. AIBrain calls Gemini API (with screen snapshot if vision requested)",
+        "7. edge-tts synthesizes voice response streamed concurrently to pygame audio player"
+      ]
+    }
+  ]
+};
+    const groupColors = {"core_app": "#00f2fe", "ui": "#10b981", "audio_pipeline": "#c084fc", "intelligence": "#fbbf24", "automation": "#fb7185"};
+
+    const width = window.innerWidth;
+    const height = window.innerHeight;
+
+    const svg = d3.select("#graph-container")
+      .append("svg")
+      .attr("width", width)
+      .attr("height", height);
+
+    const g = svg.append("g");
+
+    const zoom = d3.zoom()
+      .scaleExtent([0.3, 3])
+      .on("zoom", (event) => g.attr("transform", event.transform));
+    svg.call(zoom);
+
+    svg.append("defs").selectAll("marker")
+      .data(["end"])
+      .enter().append("marker")
+      .attr("id", String)
+      .attr("viewBox", "0 -5 10 10")
+      .attr("refX", 22)
+      .attr("refY", 0)
+      .attr("markerWidth", 6)
+      .attr("markerHeight", 6)
+      .attr("orient", "auto")
+      .append("path")
+      .attr("d", "M0,-5L10,0L0,5")
+      .attr("fill", "rgba(255,255,255,0.2)");
+
+    const simulation = d3.forceSimulation(data.nodes)
+      .force("link", d3.forceLink(data.edges).id(d => d.id).distance(140))
+      .force("charge", d3.forceManyBody().strength(-400))
+      .force("center", d3.forceCenter(width / 2 - 80, height / 2 + 20))
+      .force("collide", d3.forceCollide().radius(35));
+
+    const link = g.append("g")
+      .selectAll(".link")
+      .data(data.edges)
+      .enter().append("line")
+      .attr("class", "link")
+      .attr("marker-end", "url(#end)");
+
+    const node = g.append("g")
+      .selectAll(".node")
+      .data(data.nodes)
+      .enter().append("g")
+      .attr("class", "node")
+      .call(d3.drag()
+        .on("start", dragstarted)
+        .on("drag", dragged)
+        .on("end", dragended));
+
+    node.append("circle")
+      .attr("r", d => d.type === "entrypoint" ? 18 : 13)
+      .attr("fill", d => groupColors[d.group] || "#00f2fe")
+      .attr("stroke", "#07090e")
+      .attr("stroke-width", 2.5);
+
+    node.append("text")
+      .attr("dy", -16)
+      .attr("text-anchor", "middle")
+      .text(d => d.label);
+
+    node.on("click", (event, d) => {
+      selectNode(d);
+      event.stopPropagation();
+    });
+
+    svg.on("click", () => deselectAll());
+
+    function selectNode(d) {
+      node.classed("active", n => n.id === d.id);
+      link.classed("active", l => l.source.id === d.id || l.target.id === d.id);
+
+      document.getElementById("p-title").textContent = d.label;
+      const badge = document.getElementById("p-badge");
+      badge.style.display = "inline-block";
+      badge.textContent = d.type || d.group;
+      badge.style.background = (groupColors[d.group] || "#00f2fe") + "22";
+      badge.style.color = groupColors[d.group] || "#00f2fe";
+
+      document.getElementById("p-path").textContent = d.path || d.source_file || d.id;
+      document.getElementById("p-desc").textContent = d.description || "Component in " + d.group;
+
+      const conns = data.edges.filter(l => l.source.id === d.id || l.target.id === d.id);
+      const connList = document.getElementById("p-conns");
+      connList.innerHTML = "";
+      
+      if (conns.length === 0) {
+        connList.innerHTML = '<li style="color: var(--text-muted); font-size: 12px;">No direct connections.</li>';
+      } else {
+        conns.forEach(l => {
+          const isSource = l.source.id === d.id;
+          const other = isSource ? l.target : l.source;
+          const li = document.createElement("li");
+          li.className = "conn-item";
+          li.innerHTML = `
+            <span>${isSource ? "➜ " : "⬅ "} <strong>${other.label}</strong></span>
+            <span style="color: var(--text-muted); font-size: 10px; font-family: monospace;">${l.label || l.type || ""}</span>
+          `;
+          li.onclick = (e) => {
+            e.stopPropagation();
+            selectNode(other);
+          };
+          connList.appendChild(li);
+        });
+      }
+    }
+
+    function deselectAll() {
+      node.classed("active", false);
+      link.classed("active", false);
+      document.getElementById("p-title").textContent = "Select a Node";
+      document.getElementById("p-badge").style.display = "none";
+      document.getElementById("p-path").textContent = "Click any node in the architecture graph to inspect its role and connections.";
+      document.getElementById("p-desc").textContent = "Autonomous desktop voice assistant with floating CustomTkinter UI, global double-space hotkey activation, faster-whisper local STT, Gemini GenAI reasoning with local fallback, Edge-TTS audio playback, vision screen inspection, and tool automation.";
+      document.getElementById("p-conns").innerHTML = '<li style="color: var(--text-muted); font-size: 12px;">No component selected.</li>';
+    }
+
+    simulation.on("tick", () => {
+      link
+        .attr("x1", d => d.source.x)
+        .attr("y1", d => d.source.y)
+        .attr("x2", d => d.target.x)
+        .attr("y2", d => d.target.y);
+
+      node.attr("transform", d => `translate(${d.x},${d.y})`);
+    });
+
+    function dragstarted(event, d) {
+      if (!event.active) simulation.alphaTarget(0.3).restart();
+      d.fx = d.x;
+      d.fy = d.y;
+    }
+
+    function dragged(event, d) {
+      d.fx = event.x;
+      d.fy = event.y;
+    }
+
+    function dragended(event, d) {
+      if (!event.active) simulation.alphaTarget(0);
+      d.fx = null;
+      d.fy = null;
+    }
+
+    document.querySelectorAll(".pill").forEach(btn => {
+      btn.addEventListener("click", () => {
+        document.querySelectorAll(".pill").forEach(b => b.classList.remove("active"));
+        btn.classList.add("active");
+        const group = btn.getAttribute("data-group");
+        if (group === "all") {
+          node.style("opacity", 1);
+          link.style("opacity", 1);
+        } else {
+          node.style("opacity", d => d.group === group ? 1 : 0.15);
+          link.style("opacity", l => (l.source.group === group && l.target.group === group) ? 1 : 0.05);
+        }
+      });
+    });
+
+    document.getElementById("search-input").addEventListener("input", (e) => {
+      const query = e.target.value.toLowerCase().trim();
+      if (!query) {
+        node.style("opacity", 1);
+        link.style("opacity", 1);
+        return;
+      }
+      node.style("opacity", d => {
+        const match = d.label.toLowerCase().includes(query) || (d.path && d.path.toLowerCase().includes(query)) || (d.description && d.description.toLowerCase().includes(query));
+        return match ? 1 : 0.15;
+      });
+      link.style("opacity", 0.08);
+    });
+  </script>
+</body>
+</html>

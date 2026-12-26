@@ -1,0 +1,419 @@
+{
+  "project": "AI voice agent",
+  "version": "1.0.0",
+  "architecture": "Event-Driven Desktop AI Assistant with Hotkey Hooks, Speech Recognition & Gemini Vision",
+  "description": "Autonomous desktop voice assistant with floating CustomTkinter UI, global double-space hotkey activation, faster-whisper local STT, Gemini GenAI reasoning with local fallback, Edge-TTS audio playback, vision screen inspection, and tool automation.",
+  "generated_at": "2026-09-24T18:29:42Z",
+  "directed": false,
+  "multigraph": false,
+  "graph": {
+    "name": "AI voice agent"
+  },
+  "stats": {
+    "total_nodes": 12,
+    "total_edges": 12,
+    "subsystems": 5
+  },
+  "groups": {
+    "core_app": {
+      "name": "Application Controller",
+      "description": "Single-instance lock, global keyboard hooks, and orchestrator."
+    },
+    "ui": {
+      "name": "Desktop UI & System Tray",
+      "description": "CustomTkinter floating pill interface and Pystray tray menu."
+    },
+    "audio_pipeline": {
+      "name": "Audio I/O & Speech",
+      "description": "Sounddevice recording, local Faster-Whisper, and Edge-TTS synthesis."
+    },
+    "intelligence": {
+      "name": "AI Brain & Reasoning",
+      "description": "Google GenAI Gemini 2.0 with local fallback and SQLite memory."
+    },
+    "automation": {
+      "name": "Desktop Automation Tools",
+      "description": "Screen vision capture, volume control, and app launcher."
+    }
+  },
+  "nodes": [
+    {
+      "id": "main_entry",
+      "label": "main.py",
+      "type": "entrypoint",
+      "file_type": "code",
+      "group": "core_app",
+      "path": "main.py",
+      "description": "Application controller, single-instance socket lock, and pynput double-space listener.",
+      "source_file": "main.py",
+      "norm_label": "main.py",
+      "community": 43
+    },
+    {
+      "id": "floating_gui",
+      "label": "gui.py",
+      "type": "ui_widget",
+      "file_type": "code",
+      "group": "ui",
+      "path": "gui.py",
+      "description": "CustomTkinter floating desktop widget with real-time waveform glow.",
+      "source_file": "gui.py",
+      "norm_label": "gui.py",
+      "community": 147
+    },
+    {
+      "id": "tray_manager",
+      "label": "tray_icon.py",
+      "type": "system_tray",
+      "file_type": "code",
+      "group": "ui",
+      "path": "tray_icon.py",
+      "description": "Pystray system tray icon manager and daemon menu.",
+      "source_file": "tray_icon.py",
+      "norm_label": "tray_icon.py",
+      "community": 147
+    },
+    {
+      "id": "audio_recorder",
+      "label": "recorder.py",
+      "type": "audio_in",
+      "file_type": "code",
+      "group": "audio_pipeline",
+      "path": "recorder.py",
+      "description": "Sounddevice microphone audio capture with automatic silence detection.",
+      "source_file": "recorder.py",
+      "norm_label": "recorder.py",
+      "community": 866
+    },
+    {
+      "id": "whisper_stt",
+      "label": "faster-whisper",
+      "type": "stt_engine",
+      "file_type": "code",
+      "group": "audio_pipeline",
+      "path": "faster_whisper",
+      "description": "Fast local transformer speech recognition model.",
+      "source_file": "faster_whisper",
+      "norm_label": "faster-whisper",
+      "community": 866
+    },
+    {
+      "id": "ai_brain",
+      "label": "brain.py",
+      "type": "llm_agent",
+      "file_type": "code",
+      "group": "intelligence",
+      "path": "brain.py",
+      "description": "Google GenAI Gemini conversational agent with function calling.",
+      "source_file": "brain.py",
+      "norm_label": "brain.py",
+      "community": 396
+    },
+    {
+      "id": "local_brain",
+      "label": "local_brain.py",
+      "type": "fallback_llm",
+      "file_type": "code",
+      "group": "intelligence",
+      "path": "local_brain.py",
+      "description": "Offline local model provider when internet connection is unavailable.",
+      "source_file": "local_brain.py",
+      "norm_label": "local_brain.py",
+      "community": 396
+    },
+    {
+      "id": "audio_engine",
+      "label": "audio_engine.py",
+      "type": "audio_out",
+      "file_type": "code",
+      "group": "audio_pipeline",
+      "path": "audio_engine.py",
+      "description": "Edge-TTS cloud speech synthesis and PyGame streaming audio player.",
+      "source_file": "audio_engine.py",
+      "norm_label": "audio_engine.py",
+      "community": 866
+    },
+    {
+      "id": "screen_tools",
+      "label": "tools.py",
+      "type": "os_tools",
+      "file_type": "code",
+      "group": "automation",
+      "path": "tools.py",
+      "description": "Screen capture (stream_shot.png), browser opener, system shell execution.",
+      "source_file": "tools.py",
+      "norm_label": "tools.py",
+      "community": 486
+    },
+    {
+      "id": "memory_store",
+      "label": "memory.py",
+      "type": "persistence",
+      "file_type": "code",
+      "group": "intelligence",
+      "path": "memory.py",
+      "description": "Persistent conversational context and user preferences in SQLite.",
+      "source_file": "memory.py",
+      "norm_label": "memory.py",
+      "community": 396
+    },
+    {
+      "id": "startup_mgr",
+      "label": "startup_manager.py",
+      "type": "os_service",
+      "file_type": "code",
+      "group": "core_app",
+      "path": "startup_manager.py",
+      "description": "Creates desktop shortcut and registers system startup entry.",
+      "source_file": "startup_manager.py",
+      "norm_label": "startup_manager.py",
+      "community": 43
+    },
+    {
+      "id": "config_file",
+      "label": "config.py",
+      "type": "config",
+      "file_type": "config",
+      "group": "core_app",
+      "path": "config.py",
+      "description": "App settings, audio sample rates, hotkey thresholds, and prompts.",
+      "source_file": "config.py",
+      "norm_label": "config.py",
+      "community": 43
+    }
+  ],
+  "edges": [
+    {
+      "source": "main_entry",
+      "target": "startup_mgr",
+      "type": "registers",
+      "label": "OS Autostart",
+      "protocol": "File I/O",
+      "kind": "registers",
+      "weight": 1.0
+    },
+    {
+      "source": "main_entry",
+      "target": "floating_gui",
+      "type": "controls",
+      "label": "UI State Transitions",
+      "protocol": "Tkinter Loop",
+      "kind": "controls",
+      "weight": 1.0
+    },
+    {
+      "source": "main_entry",
+      "target": "tray_manager",
+      "type": "embeds",
+      "label": "Tray Menu Hooks",
+      "protocol": "Threading",
+      "kind": "embeds",
+      "weight": 1.0
+    },
+    {
+      "source": "main_entry",
+      "target": "audio_recorder",
+      "type": "triggers",
+      "label": "Double-Space Press",
+      "protocol": "Pynput Hook",
+      "kind": "triggers",
+      "weight": 1.0
+    },
+    {
+      "source": "audio_recorder",
+      "target": "whisper_stt",
+      "type": "streams_audio",
+      "label": "PCM 16kHz",
+      "protocol": "NumPy Array",
+      "kind": "streams_audio",
+      "weight": 1.0
+    },
+    {
+      "source": "whisper_stt",
+      "target": "ai_brain",
+      "type": "transcribes",
+      "label": "User Query Text",
+      "protocol": "Python Call",
+      "kind": "transcribes",
+      "weight": 1.0
+    },
+    {
+      "source": "ai_brain",
+      "target": "local_brain",
+      "type": "failsafe",
+      "label": "Offline Fallback",
+      "protocol": "Local Provider",
+      "kind": "failsafe",
+      "weight": 1.0
+    },
+    {
+      "source": "ai_brain",
+      "target": "screen_tools",
+      "type": "invokes_tool",
+      "label": "Capture Screen / Exec",
+      "protocol": "Tool Call",
+      "kind": "invokes_tool",
+      "weight": 1.0
+    },
+    {
+      "source": "ai_brain",
+      "target": "memory_store",
+      "type": "persists",
+      "label": "Chat Turn History",
+      "protocol": "SQLite",
+      "kind": "persists",
+      "weight": 1.0
+    },
+    {
+      "source": "ai_brain",
+      "target": "audio_engine",
+      "type": "dispatches_tts",
+      "label": "Response Text",
+      "protocol": "Edge-TTS API",
+      "kind": "dispatches_tts",
+      "weight": 1.0
+    },
+    {
+      "source": "audio_engine",
+      "target": "floating_gui",
+      "type": "visualizes",
+      "label": "Audio Waveform Amplitude",
+      "protocol": "Event Loop",
+      "kind": "visualizes",
+      "weight": 1.0
+    },
+    {
+      "source": "main_entry",
+      "target": "config_file",
+      "type": "loads",
+      "label": "Config Settings",
+      "protocol": "Import",
+      "kind": "loads",
+      "weight": 1.0
+    }
+  ],
+  "links": [
+    {
+      "source": "main_entry",
+      "target": "startup_mgr",
+      "type": "registers",
+      "label": "OS Autostart",
+      "protocol": "File I/O",
+      "kind": "registers",
+      "weight": 1.0
+    },
+    {
+      "source": "main_entry",
+      "target": "floating_gui",
+      "type": "controls",
+      "label": "UI State Transitions",
+      "protocol": "Tkinter Loop",
+      "kind": "controls",
+      "weight": 1.0
+    },
+    {
+      "source": "main_entry",
+      "target": "tray_manager",
+      "type": "embeds",
+      "label": "Tray Menu Hooks",
+      "protocol": "Threading",
+      "kind": "embeds",
+      "weight": 1.0
+    },
+    {
+      "source": "main_entry",
+      "target": "audio_recorder",
+      "type": "triggers",
+      "label": "Double-Space Press",
+      "protocol": "Pynput Hook",
+      "kind": "triggers",
+      "weight": 1.0
+    },
+    {
+      "source": "audio_recorder",
+      "target": "whisper_stt",
+      "type": "streams_audio",
+      "label": "PCM 16kHz",
+      "protocol": "NumPy Array",
+      "kind": "streams_audio",
+      "weight": 1.0
+    },
+    {
+      "source": "whisper_stt",
+      "target": "ai_brain",
+      "type": "transcribes",
+      "label": "User Query Text",
+      "protocol": "Python Call",
+      "kind": "transcribes",
+      "weight": 1.0
+    },
+    {
+      "source": "ai_brain",
+      "target": "local_brain",
+      "type": "failsafe",
+      "label": "Offline Fallback",
+      "protocol": "Local Provider",
+      "kind": "failsafe",
+      "weight": 1.0
+    },
+    {
+      "source": "ai_brain",
+      "target": "screen_tools",
+      "type": "invokes_tool",
+      "label": "Capture Screen / Exec",
+      "protocol": "Tool Call",
+      "kind": "invokes_tool",
+      "weight": 1.0
+    },
+    {
+      "source": "ai_brain",
+      "target": "memory_store",
+      "type": "persists",
+      "label": "Chat Turn History",
+      "protocol": "SQLite",
+      "kind": "persists",
+      "weight": 1.0
+    },
+    {
+      "source": "ai_brain",
+      "target": "audio_engine",
+      "type": "dispatches_tts",
+      "label": "Response Text",
+      "protocol": "Edge-TTS API",
+      "kind": "dispatches_tts",
+      "weight": 1.0
+    },
+    {
+      "source": "audio_engine",
+      "target": "floating_gui",
+      "type": "visualizes",
+      "label": "Audio Waveform Amplitude",
+      "protocol": "Event Loop",
+      "kind": "visualizes",
+      "weight": 1.0
+    },
+    {
+      "source": "main_entry",
+      "target": "config_file",
+      "type": "loads",
+      "label": "Config Settings",
+      "protocol": "Import",
+      "kind": "loads",
+      "weight": 1.0
+    }
+  ],
+  "data_flows": [
+    {
+      "name": "Double-Space Activation to Spoken Response",
+      "steps": [
+        "1. User presses double-space on keyboard anywhere in the OS",
+        "2. pynput hook in main.py catches event and invokes recorder.py",
+        "3. Floating GUI glows cyan and displays active listening waveform",
+        "4. User speaks; speech detected via VAD until 0.6s silence threshold",
+        "5. faster-whisper transcribes audio to text query locally in <300ms",
+        "6. AIBrain calls Gemini API (with screen snapshot if vision requested)",
+        "7. edge-tts synthesizes voice response streamed concurrently to pygame audio player"
+      ]
+    }
+  ]
+}
